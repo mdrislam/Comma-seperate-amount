@@ -5,7 +5,7 @@ void main() {
   runApp(
     MaterialApp(
       home: Scaffold(
-        appBar: AppBar(title: Text('Amount Calculator')),
+        appBar: AppBar(title: Text('Flexible Amount Calculator')),
         body: Padding(padding: EdgeInsets.all(16.0), child: AmountCalculator()),
       ),
     ),
@@ -20,13 +20,11 @@ class AmountCalculator extends StatefulWidget {
 }
 
 class _AmountCalculatorState extends State<AmountCalculator> {
-  final NumberFormat _formatter = NumberFormat('#,##0', 'en_US');
-
   final TextEditingController _controller1 = TextEditingController();
   final TextEditingController _controller2 = TextEditingController();
   final TextEditingController _controller3 = TextEditingController();
 
-  int _total = 0;
+  double _total = 0.0;
 
   @override
   void initState() {
@@ -37,36 +35,46 @@ class _AmountCalculatorState extends State<AmountCalculator> {
   }
 
   void _calculateTotal() {
-    int value1 = _parse(_controller1.text);
-    int value2 = _parse(_controller2.text);
-    int value3 = _parse(_controller3.text);
+    double value1 = _parse(_controller1.text);
+    double value2 = _parse(_controller2.text);
+    double value3 = _parse(_controller3.text);
 
     setState(() {
       _total = value1 + value2 + value3;
     });
 
-    // Format fields after user input
     _applyFormatting(_controller1);
     _applyFormatting(_controller2);
     _applyFormatting(_controller3);
   }
 
-  int _parse(String text) {
-    return int.tryParse(text.replaceAll(',', '')) ?? 0;
+  double _parse(String text) {
+    return double.tryParse(text.replaceAll(',', '')) ?? 0.0;
   }
 
   void _applyFormatting(TextEditingController controller) {
     String clean = controller.text.replaceAll(',', '');
     if (clean.isEmpty) return;
-    int? value = int.tryParse(clean);
+    double? value = double.tryParse(clean);
     if (value == null) return;
 
-    final newText = _formatter.format(value);
+    final newText = _formatFlexible(value);
     if (controller.text != newText) {
       controller.value = TextEditingValue(
         text: newText,
         selection: TextSelection.collapsed(offset: newText.length),
       );
+    }
+  }
+
+  String _formatFlexible(double value) {
+    if (value == value.toInt()) {
+      return NumberFormat('#,##0', 'en_US').format(value); // No decimals
+    } else {
+      return NumberFormat(
+        '#,##0.##',
+        'en_US',
+      ).format(value); // Up to 2 decimals
     }
   }
 
@@ -89,8 +97,8 @@ class _AmountCalculatorState extends State<AmountCalculator> {
         _buildField(_controller3, 'Enter amount 3'),
         SizedBox(height: 20),
         Text(
-          'Total: ${_formatter.format(_total)}',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          'Total: ${_formatFlexible(_total)}',
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
         ),
       ],
     );
@@ -99,7 +107,10 @@ class _AmountCalculatorState extends State<AmountCalculator> {
   Widget _buildField(TextEditingController controller, String label) {
     return TextFormField(
       controller: controller,
-      keyboardType: TextInputType.number,
+      keyboardType: TextInputType.numberWithOptions(
+        decimal: true,
+        signed: false,
+      ),
       decoration: InputDecoration(
         labelText: label,
         border: OutlineInputBorder(),
